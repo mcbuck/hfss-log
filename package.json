@@ -1,0 +1,149 @@
+{
+  "name": "hfss-log",
+  "displayName": "HFSS Log Highlighter & Linter",
+  "description": "Syntax highlighting, linting (Problems panel), clickable file paths and an outline for Ansys HFSS / Electronics Desktop simulation logs.",
+  "version": "0.2.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "hfss-log",
+        "aliases": [
+          "HFSS Log",
+          "hfss-log"
+        ],
+        "extensions": [
+          ".hfsslog"
+        ],
+        "filenamePatterns": [
+          "**/*.aedt.batchinfo/*.log",
+          "**/*.aedtresults/**/*.log"
+        ],
+        "firstLine": "^(\\s*(Ansys|ANSYS|Ansoft) Electronics Desktop|\\s*\\[(info|warning|error)\\])",
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "hfss-log",
+        "scopeName": "text.log.hfss",
+        "path": "./syntaxes/hfss-log.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "HFSS Log",
+      "properties": {
+        "hfssLog.diagnostics.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Report errors, warnings and convergence problems in the Problems panel."
+        },
+        "hfssLog.diagnostics.reportInfo": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also list [info] messages in the Problems panel."
+        },
+        "hfssLog.convergence.maxDeltaS": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "description": "If set (e.g. 0.02), flag the final adaptive pass when its Max Mag. Delta S is above this value."
+        },
+        "hfssLog.customErrorPatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra regular expressions (case-insensitive) to report as errors."
+        },
+        "hfssLog.customWarningPatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra regular expressions (case-insensitive) to report as warnings."
+        },
+        "hfssLog.paths.highlight": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight file paths and folders with a distinct color and underline, whatever theme you use."
+        },
+        "hfssLog.paths.color": {
+          "type": "string",
+          "default": "#3FB6E8",
+          "description": "Text color for highlighted paths (CSS color)."
+        },
+        "hfssLog.paths.background": {
+          "type": "string",
+          "default": "rgba(63,182,232,0.12)",
+          "description": "Background color for highlighted paths (CSS color, or empty for none)."
+        },
+        "hfssLog.paths.markMissing": {
+          "type": "boolean",
+          "default": true,
+          "description": "Use a wavy underline and a 'not found' note for paths that don't exist on this machine."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "hfssLog.showAllPaths",
+        "title": "HFSS: Show All Paths in Log",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "hfssLog.copyAllPaths",
+        "title": "HFSS: Copy All Paths in Log"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "hfssLog.showAllPaths",
+          "when": "editorLangId == hfss-log",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "hfssLog.showAllPaths",
+          "when": "editorLangId == hfss-log"
+        },
+        {
+          "command": "hfssLog.copyAllPaths",
+          "when": "editorLangId == hfss-log"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "hfssLog.showAllPaths",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p",
+        "when": "editorLangId == hfss-log"
+      }
+    ]
+  },
+  "devDependencies": {
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
+  },
+  "scripts": {
+    "test:grammar": "node test/grammar-test.js sample/example.hfsslog",
+    "package": "npx @vscode/vsce package -o hfss-log.vsix"
+  }
+}

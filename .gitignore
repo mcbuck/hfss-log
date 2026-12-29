@@ -1,0 +1,3 @@
+node_modules/
+*.vsix
+hfss-log-source.zip

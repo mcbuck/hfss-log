@@ -1,0 +1,248 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "HFSS Log",
+  "scopeName": "text.log.hfss",
+  "patterns": [
+    {
+      "include": "#error-line"
+    },
+    {
+      "include": "#warning-line"
+    },
+    {
+      "include": "#info-line"
+    },
+    {
+      "include": "#header"
+    },
+    {
+      "include": "#batch-markers"
+    },
+    {
+      "include": "#adaptive"
+    },
+    {
+      "include": "#inline"
+    }
+  ],
+  "repository": {
+    "error-line": {
+      "match": "^\\s*(\\[error\\])(.*)$",
+      "captures": {
+        "1": {
+          "name": "invalid.illegal.tag.error.hfss"
+        },
+        "2": {
+          "name": "markup.error.message.hfss",
+          "patterns": [
+            {
+              "include": "#inline"
+            }
+          ]
+        }
+      }
+    },
+    "warning-line": {
+      "match": "^\\s*(\\[warning\\])(.*)$",
+      "captures": {
+        "1": {
+          "name": "markup.changed.tag.warning.hfss"
+        },
+        "2": {
+          "name": "string.warning.message.hfss",
+          "patterns": [
+            {
+              "include": "#inline"
+            }
+          ]
+        }
+      }
+    },
+    "info-line": {
+      "match": "^\\s*(\\[info\\])(.*)$",
+      "captures": {
+        "1": {
+          "name": "markup.inserted.tag.info.hfss"
+        },
+        "2": {
+          "patterns": [
+            {
+              "include": "#inline"
+            }
+          ]
+        }
+      }
+    },
+    "header": {
+      "match": "^\\s*((?:Ansys|ANSYS|Ansoft) Electronics Desktop)(.*)$",
+      "captures": {
+        "1": {
+          "name": "markup.heading.product.hfss"
+        },
+        "2": {
+          "patterns": [
+            {
+              "include": "#inline"
+            }
+          ]
+        }
+      }
+    },
+    "batch-markers": {
+      "patterns": [
+        {
+          "match": "^\\s*(Batch Solve/Save|Batch Solve|Batch Save|Location|Temp directory|Project directory|Working directory|Results directory)(:)\\s*(.*?)\\s*$",
+          "captures": {
+            "1": {
+              "name": "keyword.other.section.hfss"
+            },
+            "2": {
+              "name": "punctuation.separator.hfss"
+            },
+            "3": {
+              "name": "string.unquoted.path.hfss"
+            }
+          }
+        },
+        {
+          "include": "#batch-other"
+        }
+      ]
+    },
+    "batch-other": {
+      "match": "^\\s*(Starting Batch Run|Stopping Batch Run|Desktop|Machine|Using)(:)(.*)$",
+      "captures": {
+        "1": {
+          "name": "keyword.other.section.hfss"
+        },
+        "2": {
+          "name": "punctuation.separator.hfss"
+        },
+        "3": {
+          "patterns": [
+            {
+              "include": "#inline"
+            }
+          ]
+        }
+      }
+    },
+    "adaptive": {
+      "patterns": [
+        {
+          "match": "(?i)\\b(Adaptive\\s+Pass(?:es)?)\\s*(#?\\d+)?",
+          "captures": {
+            "1": {
+              "name": "keyword.control.adaptive.hfss"
+            },
+            "2": {
+              "name": "constant.numeric.pass.hfss"
+            }
+          }
+        },
+        {
+          "match": "(?i)\\b(Max(?:imum)?\\s+Mag\\.?\\s+Delta\\s+(?:S|E|Freq)|Delta\\s+S|Delta\\s+E|Delta\\s+Freq)\\b",
+          "name": "variable.other.convergence.hfss"
+        }
+      ]
+    },
+    "inline": {
+      "patterns": [
+        {
+          "match": "(?i)\\b(normal completion|solution converged|converged|completed successfully|successful)\\b",
+          "name": "markup.inserted.success.hfss"
+        },
+        {
+          "match": "(?i)\\b(not converged|did not converge|failed|failure|abort(?:ed)?|terminated|execution error|fatal|out of memory|license (?:error|denied|checkout failed)|unable to|cannot)\\b",
+          "name": "invalid.illegal.failure.hfss"
+        },
+        {
+          "match": "(?i)\\b(Project)\\s*:\\s*([^,\\s]+)",
+          "captures": {
+            "1": {
+              "name": "keyword.other.project.hfss"
+            },
+            "2": {
+              "name": "entity.name.type.project.hfss"
+            }
+          }
+        },
+        {
+          "match": "(?i)\\b(Design)\\s*:\\s*([^,(\\s]+)(?:\\s*\\(([^)]+)\\))?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.design.hfss"
+            },
+            "2": {
+              "name": "entity.name.function.design.hfss"
+            },
+            "3": {
+              "name": "storage.type.solution-type.hfss"
+            }
+          }
+        },
+        {
+          "match": "\\b(Setup\\d+|Sweep\\d+|LastAdaptive)\\b",
+          "name": "entity.name.tag.setup.hfss"
+        },
+        {
+          "match": "(?i)\\b(Version|Build)\\b\\s*:?\\s*(\\d+(?:\\.\\d+)+|[A-Z]?\\d{4}\\s*R\\d)?",
+          "captures": {
+            "1": {
+              "name": "keyword.other.version.hfss"
+            },
+            "2": {
+              "name": "constant.other.version.hfss"
+            }
+          }
+        },
+        {
+          "match": "\\b\\d{1,2}:\\d{2}(?::\\d{2})?(?:\\s*[AP]M)?\\b",
+          "name": "constant.other.time.hfss"
+        },
+        {
+          "match": "\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?\\s+\\d{1,2},?\\s+\\d{4}\\b",
+          "name": "constant.other.date.hfss"
+        },
+        {
+          "match": "\\b\\d{4}-\\d{2}-\\d{2}\\b",
+          "name": "constant.other.date.hfss"
+        },
+        {
+          "match": "(\")((?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^\"\\r\\n]+)(\")",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.string.hfss"
+            },
+            "2": {
+              "name": "string.unquoted.path.hfss"
+            },
+            "3": {
+              "name": "punctuation.definition.string.hfss"
+            }
+          }
+        },
+        {
+          "match": "(?:[A-Za-z]:[\\\\/]|\\\\\\\\)(?:[^\\\\/:*?\"<>|\\r\\n,;()\\[\\]]+[\\\\/])*[^\\s\\\\/:*?\"<>|,;()\\[\\]]*",
+          "name": "string.unquoted.path.hfss"
+        },
+        {
+          "match": "(?<![\\w.:/\\\\])/(?:[\\w.+~-]+/)+[\\w.+~-]*",
+          "name": "string.unquoted.path.hfss"
+        },
+        {
+          "match": "(?i)\\b[-+]?\\d+(?:\\.\\d+)?(?:e[-+]?\\d+)?\\s*(GHz|MHz|kHz|Hz|THz|mm|um|mil|cm|m|dB|ohm|MB|GB|KB|K|M|G|s|sec|min|hrs?|%)(?![\\w])",
+          "name": "constant.numeric.unit.hfss"
+        },
+        {
+          "match": "(?i)\\b[-+]?\\d+(?:\\.\\d+)?(?:e[-+]?\\d+)?\\b",
+          "name": "constant.numeric.hfss"
+        },
+        {
+          "match": "\"[^\"]*\"|'[^']*'",
+          "name": "string.quoted.hfss"
+        }
+      ]
+    }
+  }
+}

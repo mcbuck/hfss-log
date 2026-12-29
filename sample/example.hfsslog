@@ -1,0 +1,23 @@
+Ansys Electronics Desktop Version 2024.2.0, Build: 2024-06-14 21:52:39
+Location: C:/Program Files/AnsysEM/v242/Win64/ansysedt.exe
+Batch Solve/Save: D:/sims/patch_antenna.aedt
+Starting Batch Run: 10:15:32  Jan 05, 2025
+Temp directory: C:/Users/eng/AppData/Local/Temp
+Project directory: D:/sims
+[info] Project:patch_antenna, Design:HFSSDesign1 (DrivenModal), Setup1 : Solving...
+[info] Project:patch_antenna, Design:HFSSDesign1 (DrivenModal), Initial mesh: 18432 tetrahedra
+Adaptive Pass 1  Frequency: 5.8 GHz  Tetrahedra: 18432  Max Mag. Delta S: N/A
+Adaptive Pass 2  Frequency: 5.8 GHz  Tetrahedra: 22118  Max Mag. Delta S: 0.1842
+Adaptive Pass 3  Frequency: 5.8 GHz  Tetrahedra: 26541  Max Mag. Delta S: 0.0471
+Adaptive Pass 4  Frequency: 5.8 GHz  Tetrahedra: 31849  Max Mag. Delta S: 0.0215
+[warning] Project:patch_antenna, Design:HFSSDesign1 (DrivenModal), Solution did not reach the maximum number of passes limit before convergence criteria were met.
+[warning] Project:patch_antenna, Design:HFSSDesign1 (DrivenModal), Port 1 has non-passive S-parameters at 7.20 GHz.
+[info] Project:patch_antenna, Design:HFSSDesign1 (DrivenModal), Sweep1 : Interpolating sweep 1 GHz to 10 GHz, 401 points
+[error] Project:patch_antenna, Design:HFSSDesign2 (Terminal), Simulation completed with execution error on server: Local Machine.
+[info] Project:patch_antenna, Design:HFSSDesign1 (DrivenModal), Normal completion of simulation on server: Local Machine. (10:42:07 AM  Jan 05, 2025)
+[info] Total elapsed time: 00:26:35, peak memory 3.42 GB
+Stopping Batch Run: 10:42:15  Jan 05, 2025
+[error] Unable to write results to D:\sims\Results Archive\run 12\patch_antenna.aedtresults\ (access denied).
+[warning] Material library "C:\Program Files\AnsysEM\v242\Win64\syslib\Materials.amat" not found, using defaults.
+[info] Exported S-parameters to \\fileserver\rf-team\exports\patch_s11.s2p, field data to /scratch/eng/hfss/fields/
+[info] Batch Solve/Save is complete; see N/A for 1/2 of jobs.
