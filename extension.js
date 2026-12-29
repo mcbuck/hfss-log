@@ -37,7 +37,7 @@ function config() {
     markMissing: c.get('paths.markMissing', true),
     remotePrefixes: c.get('paths.remotePrefixes', []),
     mappings: c.get('paths.mappings', {}),
-    remoteLabel: c.get('paths.remoteLabel', '')
+    remoteLabel: c.get('paths.remoteLabel', 'HPC')
   };
 }
 
@@ -201,11 +201,28 @@ function activate(context) {
     }
     const uri = vscode.Uri.file(target);
     const isDir = (await fs.promises.stat(target)).isDirectory();
-    if (isDir || BINARY_EXT.test(target)) {
-      vscode.commands.executeCommand('revealFileInOS', uri);
-    } else {
+    const binary = !isDir && BINARY_EXT.test(target);
+
+    if (!isDir && !binary) {
       vscode.window.showTextDocument(uri, { preview: true });
+      return;
     }
+
+    // Local session: Explorer/Finder. Remote-SSH session: there is no OS file
+    // manager on the cluster, so use VS Code's own Explorer or copy the path.
+    if (!vscode.env.remoteName) {
+      vscode.commands.executeCommand('revealFileInOS', uri);
+      return;
+    }
+    if (vscode.workspace.getWorkspaceFolder(uri)) {
+      vscode.commands.executeCommand('revealInExplorer', uri);
+      return;
+    }
+    const choice = await vscode.window.showInformationMessage(
+      `${isDir ? 'Folder' : 'File'} on ${vscode.env.remoteName === 'ssh-remote' ? 'the HPC' : 'the remote host'}: ${target}`,
+      ...(isDir ? ['Open Folder in New Window'] : []), 'Copy Path');
+    if (choice === 'Copy Path') vscode.env.clipboard.writeText(target);
+    else if (choice) vscode.commands.executeCommand('vscode.openFolder', uri, { forceNewWindow: true });
   }
 
   async function showAllPaths() {

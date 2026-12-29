@@ -7,7 +7,7 @@ A VS Code extension for Ansys HFSS / Electronics Desktop simulation logs.
 - **Syntax highlighting**: `[error]` / `[warning]` / `[info]` tags, project and design names, solution type, Setup/Sweep names, adaptive passes, *Max Mag. Delta S*, success and failure phrases, times and dates, file paths, and numbers with units (GHz, GB, mm…).
 - **File paths stand out**: every file and folder path (Windows drive paths with spaces, UNC `\\server\share` paths, quoted paths, and Linux paths) gets its own color, background and underline, whatever theme you use. Each path is also marked in the scrollbar.
   - **Ctrl/Cmd+click** a path: files open in the editor, and folders or binary files such as `.aedt` are revealed in Explorer/Finder.
-  - **Remote / HPC paths** (for example `/scratch/...` in a log you're reading on Windows) get a dotted underline and no warning. Ctrl/Cmd+click copies them. You can declare HPC-only prefixes such as `D:\\HPCjobs\\`, or map HPC prefixes to a share you can reach locally (see below).
+  - **Remote / HPC paths** (for example `/scratch/...` in a log you're reading on Windows) get a dotted underline, an "HPC" tag and no warning. Ctrl/Cmd+click copies them. You can declare HPC-only prefixes such as `D:\\HPCjobs\\`, or map HPC prefixes to a share you can reach locally (see below).
   - Paths that *should* be local but **don't exist** get a wavy underline and a "⚠ not found" note.
   - Existence checks run in the background with a time limit, so unreachable network shares never freeze the editor.
   - **HFSS: Show All Paths in Log** (`Ctrl+Alt+P`, or the folder button in the editor title bar) lists every unique path with its line numbers. Select one to jump to it, or use the buttons to open or copy it. **HFSS: Copy All Paths in Log** copies them all.
@@ -56,7 +56,7 @@ Or click the language name in the status bar and pick **HFSS Log**.
 | `hfssLog.paths.markMissing` | `true` | Flag local paths that don't exist (remote paths are never flagged) |
 | `hfssLog.paths.remotePrefixes` | `[]` | Prefixes that exist only on the HPC |
 | `hfssLog.paths.mappings` | `{}` | Remote prefix → local location, so Ctrl+click can open it |
-| `hfssLog.paths.remoteLabel` | `""` | Optional label after remote paths, e.g. `HPC` |
+| `hfssLog.paths.remoteLabel` | `"HPC"` | Label after remote paths (empty string to hide) |
 
 ## HPC / remote logs
 
@@ -75,11 +75,22 @@ Example `settings.json` for a Windows desktop reading logs from a Linux cluster 
 "hfssLog.paths.mappings": {
   "/scratch/": "\\\\hpc-fs\\scratch\\"
 },
-"hfssLog.paths.remotePrefixes": ["/tmp/", "/local/"],
-"hfssLog.paths.remoteLabel": "HPC"
+"hfssLog.paths.remotePrefixes": ["/tmp/", "/local/"]
 ```
 
 If the cluster runs Windows with its own local drives, list those drive paths in `remotePrefixes` (for example `"D:\\HPCjobs\\"`). Put these settings in the workspace's `.vscode/settings.json` to share them with your team.
+
+### Viewing logs directly on the HPC (Remote-SSH)
+
+If you open a log on the cluster with VS Code's **Remote - SSH** extension, this extension runs on the cluster. That means `/scratch/...` paths are checked for real and can be opened.
+
+1. Connect to the HPC with Remote-SSH.
+2. Install the extension *on the host*: in the Extensions view, click **…** → **Install from VSIX…** and pick `hfss-log.vsix`. VS Code installs it into the SSH host. Alternatively, if it's already installed locally, click **Install in SSH: \<host\>** on its entry.
+3. Open a log. On the cluster:
+   - Text files (logs, `.s2p`, `.csv`, …) open in the editor.
+   - Folders and binary files inside your open workspace folder are revealed in VS Code's Explorer.
+   - Folders outside it offer **Open Folder in New Window** or **Copy Path**, since the cluster has no desktop file manager.
+   - Windows paths in the log (from the desktop that submitted the job) are tagged **HPC**-style as remote, because they can't be reached from the cluster.
 
 ## Customizing colors
 

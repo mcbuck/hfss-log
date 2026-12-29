@@ -2,7 +2,7 @@
   "name": "hfss-log",
   "displayName": "HFSS Log Highlighter & Linter",
   "description": "Syntax highlighting, linting (Problems panel), clickable file paths and an outline for Ansys HFSS / Electronics Desktop simulation logs.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "local",
   "license": "MIT",
   "engines": {
@@ -115,8 +115,8 @@
         },
         "hfssLog.paths.remoteLabel": {
           "type": "string",
-          "default": "",
-          "markdownDescription": "Optional short label shown after remote/HPC paths, e.g. `HPC`. Empty for none."
+          "default": "HPC",
+          "markdownDescription": "Short label shown after remote/HPC paths. Set to an empty string to hide it."
         }
       }
     },
@@ -166,5 +166,8 @@
   "scripts": {
     "test:grammar": "node test/grammar-test.js sample/example.hfsslog",
     "package": "npx @vscode/vsce package -o hfss-log.vsix"
-  }
+  },
+  "extensionKind": [
+    "workspace"
+  ]
 }
