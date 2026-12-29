@@ -17,7 +17,8 @@ const SEV_MAP = {
 const KIND_MAP = {
   event: vscode.SymbolKind.Event,
   class: vscode.SymbolKind.Class,
-  number: vscode.SymbolKind.Number
+  number: vscode.SymbolKind.Number,
+  milestone: vscode.SymbolKind.Event
 };
 
 // Files VS Code can't usefully open as text; reveal them in Explorer/Finder instead.
@@ -37,7 +38,11 @@ function config() {
     markMissing: c.get('paths.markMissing', true),
     remotePrefixes: c.get('paths.remotePrefixes', []),
     mappings: c.get('paths.mappings', {}),
-    remoteLabel: c.get('paths.remoteLabel', 'HPC')
+    remoteLabel: c.get('paths.remoteLabel', 'HPC'),
+    milestoneHighlight: c.get('milestones.highlight', true),
+    milestonesInProblems: c.get('milestones.showInProblems', true),
+    milestoneColor: c.get('milestones.color', '#3FB950'),
+    milestoneBackground: c.get('milestones.background', 'rgba(63,185,80,0.14)')
   };
 }
 
@@ -79,13 +84,30 @@ function activate(context) {
 
   const results = new Map();   // uri -> analysis result
   const timers = new Map();
-  let pathDeco, missingDeco, remoteDeco;
+  let pathDeco, missingDeco, remoteDeco, convLineDeco, convTagDeco;
 
   function makeDecorations() {
     if (pathDeco) pathDeco.dispose();
     if (missingDeco) missingDeco.dispose();
     if (remoteDeco) remoteDeco.dispose();
+    if (convLineDeco) convLineDeco.dispose();
+    if (convTagDeco) convTagDeco.dispose();
     const c = config();
+    convLineDeco = vscode.window.createTextEditorDecorationType({
+      isWholeLine: true,
+      backgroundColor: c.milestoneBackground,
+      borderWidth: '0 0 0 3px',
+      borderStyle: 'solid',
+      borderColor: c.milestoneColor,
+      gutterIconPath: context.asAbsolutePath('media/converge.svg'),
+      gutterIconSize: '80%',
+      overviewRulerColor: c.milestoneColor,
+      overviewRulerLane: vscode.OverviewRulerLane.Right
+    });
+    convTagDeco = vscode.window.createTextEditorDecorationType({
+      color: c.milestoneColor,
+      fontWeight: 'bold'
+    });
     pathDeco = vscode.window.createTextEditorDecorationType({
       color: c.pathColor,
       backgroundColor: c.pathBackground,
@@ -112,7 +134,7 @@ function activate(context) {
       overviewRulerLane: vscode.OverviewRulerLane.Left,
       after: c.remoteLabel ? { contentText: ` ${c.remoteLabel}`, color: new vscode.ThemeColor('descriptionForeground'), fontStyle: 'italic' } : undefined
     });
-    context.subscriptions.push(pathDeco, missingDeco, remoteDeco);
+    context.subscriptions.push(pathDeco, missingDeco, remoteDeco, convLineDeco, convTagDeco);
   }
   makeDecorations();
 
@@ -120,6 +142,16 @@ function activate(context) {
     if (!editor || editor.document.languageId !== LANG) return;
     const r = results.get(editor.document.uri.toString());
     const c = config();
+    if (r && c.milestoneHighlight) {
+      editor.setDecorations(convLineDeco, r.milestones.map(m => ({
+        range: new vscode.Range(m.line, 0, m.line, 0),
+        hoverMessage: new vscode.MarkdownString(`$(pass-filled) **Convergence milestone**\n\n${m.text}`, true)
+      })));
+      editor.setDecorations(convTagDeco, r.milestones.map(m => new vscode.Range(m.line, m.tagStart, m.line, m.tagEnd)));
+    } else {
+      editor.setDecorations(convLineDeco, []);
+      editor.setDecorations(convTagDeco, []);
+    }
     if (!r || !c.pathHighlight) {
       editor.setDecorations(pathDeco, []);
       editor.setDecorations(missingDeco, []);
@@ -185,7 +217,7 @@ function activate(context) {
     if (!r) { status.hide(); return; }
     const s = r.summary;
     const done = s.completed ? '$(check) completed' : '$(question) no completion line';
-    status.text = `HFSS: $(error) ${s.errors}  $(warning) ${s.warnings}  passes ${s.passes}  $(folder) ${s.paths}  ${done}`;
+    status.text = `HFSS: $(error) ${s.errors}  $(warning) ${s.warnings}  $(pass) ${s.milestones}  passes ${s.passes}  $(folder) ${s.paths}  ${done}`;
     status.tooltip = 'HFSS log summary — click to open Problems. Run "HFSS: Show All Paths" to list paths.';
     status.show();
   }

@@ -12,10 +12,11 @@ A VS Code extension for Ansys HFSS / Electronics Desktop simulation logs.
   - Existence checks run in the background with a time limit, so unreachable network shares never freeze the editor.
   - **HFSS: Show All Paths in Log** (`Ctrl+Alt+P`, or the folder button in the editor title bar) lists every unique path with its line numbers. Select one to jump to it, or use the buttons to open or copy it. **HFSS: Copy All Paths in Log** copies them all.
   - The Outline view has a **Paths** group.
+- **Convergence milestones**: any line containing `[CONVERGE]` is marked as a success, with a green line background and left border, a bold green `[CONVERGE]` tag, a ✓ next to the line number, and green marks in the scrollbar. Milestones also appear in the Outline as "✓ Converged", in the Problems panel as Information entries, and as a count in the status bar. They are never flagged as warnings or errors, even if the text contains words like "converge".
 - **Lint / Problems panel**: `[error]` and `[warning]` lines, plus built-in patterns such as *did not converge*, *execution error*, *out of memory*, license errors, non-passive or non-causal results, and the maximum-pass limit.
 - **Convergence check** (optional): set `hfssLog.convergence.maxDeltaS` (for example `0.02`) to flag a final adaptive pass whose ΔS is above that target.
 - **Outline / breadcrumbs** (Ctrl+Shift+O): batch start and stop, each Project › Design, and each adaptive pass with its ΔS.
-- **Status bar**: error, warning and path counts, the highest pass number, and whether a "Normal completion" line was found.
+- **Status bar**: error, warning, milestone and path counts, the highest pass number, and whether a "Normal completion" line was found.
 
 ## Install
 
@@ -50,6 +51,10 @@ Or click the language name in the status bar and pick **HFSS Log**.
 | `hfssLog.convergence.maxDeltaS` | `null` | ΔS target for the final pass |
 | `hfssLog.customErrorPatterns` | `[]` | Extra regexes to treat as errors |
 | `hfssLog.customWarningPatterns` | `[]` | Extra regexes to treat as warnings |
+| `hfssLog.milestones.highlight` | `true` | Green highlighting and gutter ✓ for `[CONVERGE]` lines |
+| `hfssLog.milestones.showInProblems` | `true` | List milestones in the Problems panel |
+| `hfssLog.milestones.color` | `#3FB950` | Milestone accent color |
+| `hfssLog.milestones.background` | `rgba(63,185,80,0.14)` | Milestone line background (empty string for none) |
 | `hfssLog.paths.highlight` | `true` | Theme-independent path highlighting |
 | `hfssLog.paths.color` | `#3FB6E8` | Path text color |
 | `hfssLog.paths.background` | `rgba(63,182,232,0.12)` | Path background (empty string for none) |

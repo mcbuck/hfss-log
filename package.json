@@ -2,7 +2,7 @@
   "name": "hfss-log",
   "displayName": "HFSS Log Highlighter & Linter",
   "description": "Syntax highlighting, linting (Problems panel), clickable file paths and an outline for Ansys HFSS / Electronics Desktop simulation logs.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "local",
   "license": "MIT",
   "engines": {
@@ -117,6 +117,26 @@
           "type": "string",
           "default": "HPC",
           "markdownDescription": "Short label shown after remote/HPC paths. Set to an empty string to hide it."
+        },
+        "hfssLog.milestones.highlight": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight [CONVERGE] milestone lines with a green line background, a ✓ in the gutter and marks in the scrollbar."
+        },
+        "hfssLog.milestones.showInProblems": {
+          "type": "boolean",
+          "default": true,
+          "description": "List [CONVERGE] milestones in the Problems panel as Information entries."
+        },
+        "hfssLog.milestones.color": {
+          "type": "string",
+          "default": "#3FB950",
+          "description": "Accent color for milestone lines (left border, [CONVERGE] tag, scrollbar marks)."
+        },
+        "hfssLog.milestones.background": {
+          "type": "string",
+          "default": "rgba(63,185,80,0.14)",
+          "description": "Background color for milestone lines (CSS color, or empty for none)."
         }
       }
     },

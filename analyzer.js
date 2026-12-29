@@ -22,6 +22,7 @@ const BUILTIN_WARNINGS = [
   /\bconvergence (?:criteria|criterion) (?:not met|was not met)\b/i
 ];
 
+const CONVERGE_RE = /\[CONVERGE\]/i;
 const TAG_RE = /^\s*\[(error|warning|info)\]\s*(.*)$/i;
 const PASS_RE = /\bAdaptive\s+Pass(?:es)?\s*#?\s*(\d+)/i;
 const DELTA_RE = /\bMax(?:imum)?\s+Mag\.?\s+Delta\s+S\b\s*[:=]?\s*([-+]?\d*\.?\d+(?:e[-+]?\d+)?)/i;
@@ -79,7 +80,8 @@ function analyze(text, opts = {}) {
   let lastPass = null; // {line, pass, deltaS}
   let currentPassLine = null;
   const designsSeen = new Set();
-  const summary = { errors: 0, warnings: 0, passes: 0, completed: false };
+  const summary = { errors: 0, warnings: 0, passes: 0, completed: false, milestones: 0 };
+  const milestones = [];
 
   const push = (line, start, end, severity, message, code) => {
     diagnostics.push({ line, start, end, severity, message, code });
@@ -93,20 +95,35 @@ function analyze(text, opts = {}) {
     const tag = TAG_RE.exec(line);
     let flagged = false;
 
-    if (tag) {
+    // Convergence milestones: success, never linted as a problem.
+    const conv = CONVERGE_RE.exec(line);
+    if (conv) {
+      const text = line.replace(CONVERGE_RE, '').replace(/^\s*\[(info|warning|error)\]\s*/i, '').replace(/\s{2,}/g, ' ').trim() || 'Converged';
+      milestones.push({ line: i, start: firstNonWs, end: line.length, tagStart: conv.index, tagEnd: conv.index + conv[0].length, text });
+      summary.milestones++;
+      if (opts.milestonesInProblems !== false) {
+        diagnostics.push({ line: i, start: firstNonWs, end: line.length, severity: SEVERITY.info,
+          message: `✓ Converged: ${text}`, code: 'hfss-converge' });
+      }
+      symbols.push({ name: '✓ Converged', detail: text, line: i, kind: 'milestone' });
+      // An explicit [error]/[warning] tag on the same line is still reported.
+      if (!tag || tag[1].toLowerCase() === 'info') flagged = true;
+    }
+
+    if (tag && !(conv && tag[1].toLowerCase() === 'info')) {
       const kind = tag[1].toLowerCase();
       const msg = tag[2].trim() || `[${kind}]`;
       if (kind === 'error') { push(i, firstNonWs, line.length, SEVERITY.error, msg, 'hfss-error'); flagged = true; }
       else if (kind === 'warning') { push(i, firstNonWs, line.length, SEVERITY.warning, msg, 'hfss-warning'); flagged = true; }
-      else if (opts.reportInfo) { push(i, firstNonWs, line.length, SEVERITY.info, msg, 'hfss-info'); }
-      if (/normal completion/i.test(line)) summary.completed = true;
+      else if (opts.reportInfo && !conv) { push(i, firstNonWs, line.length, SEVERITY.info, msg, 'hfss-info'); }
     }
+    if (tag && /normal completion/i.test(line)) summary.completed = true;
 
     if (!flagged) {
       const e = errRes.find(r => r.test(line));
       if (e) { push(i, firstNonWs, line.length, SEVERITY.error, line.trim(), 'hfss-pattern-error'); flagged = true; }
     }
-    if (!flagged) {
+    if (!flagged && !conv) {
       const w = warnRes.find(r => r.test(line));
       if (w) push(i, firstNonWs, line.length, SEVERITY.warning, line.trim(), 'hfss-pattern-warning');
     }
@@ -128,7 +145,7 @@ function analyze(text, opts = {}) {
     }
 
     // Adaptive passes and Delta S
-    const p = PASS_RE.exec(line);
+    const p = conv ? null : PASS_RE.exec(line);
     if (p) {
       currentPassLine = i;
       lastPass = { line: i, pass: Number(p[1]), deltaS: null };
@@ -152,7 +169,7 @@ function analyze(text, opts = {}) {
   }
 
   summary.paths = paths.length;
-  return { diagnostics, symbols, paths, summary };
+  return { diagnostics, symbols, paths, milestones, summary };
 }
 
 module.exports = { analyze, findPaths, SEVERITY };

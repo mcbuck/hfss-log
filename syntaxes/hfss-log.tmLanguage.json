@@ -4,6 +4,9 @@
   "scopeName": "text.log.hfss",
   "patterns": [
     {
+      "include": "#converge-line"
+    },
+    {
       "include": "#error-line"
     },
     {
@@ -243,6 +246,36 @@
           "name": "string.quoted.hfss"
         }
       ]
+    },
+    "converge-line": {
+      "match": "^(.*?)(\\[(?i:converge)\\])(.*)$",
+      "name": "markup.inserted.milestone.hfss",
+      "captures": {
+        "1": {
+          "patterns": [
+            {
+              "include": "#tags-inline"
+            },
+            {
+              "include": "#inline"
+            }
+          ]
+        },
+        "2": {
+          "name": "markup.bold.milestone.tag.hfss"
+        },
+        "3": {
+          "patterns": [
+            {
+              "include": "#inline"
+            }
+          ]
+        }
+      }
+    },
+    "tags-inline": {
+      "match": "\\[(?:info|warning|error)\\]",
+      "name": "markup.inserted.tag.info.hfss"
     }
   }
 }
