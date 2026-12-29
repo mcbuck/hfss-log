@@ -32,10 +32,12 @@ const BATCH_RE = /^\s*(Starting|Stopping) Batch Run\s*:?(.*)$/i;
 // quoted paths, and POSIX paths with at least two segments.
 const SEG_CHARS = '[^\\\\/:*?"<>|\\r\\n,;()\\[\\]]';
 const LAST_CHARS = '[^\\s\\\\/:*?"<>|,;()\\[\\]]';
+const SEG = '(?! )' + SEG_CHARS + '+';                 // folder name (may contain spaces)
 const PATH_RE = new RegExp(
-  '"((?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^"\\r\\n]+)"' +                                   // "quoted"
-  '|((?:[A-Za-z]:[\\\\/]|\\\\\\\\)(?:' + SEG_CHARS + '+[\\\\/])*' + LAST_CHARS + '*)' +   // C:\ or \\server
-  '|((?<![\\w.:/\\\\])/(?:[\\w.+~-]+/)+[\\w.+~-]*)',                                      // /unix/style
+  '"((?:[A-Za-z]:[\\\\/]|\\\\\\\\|/)[^"\\r\\n]+)"' +                    // "quoted"
+  '|((?:[A-Za-z]:\\\\|\\\\\\\\)(?:' + SEG + '\\\\)*' + LAST_CHARS + '*' +   // C:\a\b  or \\server\share
+  '|[A-Za-z]:/(?:' + SEG + '/)*' + LAST_CHARS + '*)' +                            // C:/a/b (one separator style per path)
+  '|((?<![\\w.:/\\\\])/(?:[\\w.+~-]+/)+[\\w.+~-]*)',                              // /unix/style
   'g');
 
 function findPaths(line) {

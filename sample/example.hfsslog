@@ -21,3 +21,4 @@ Stopping Batch Run: 10:42:15  Jan 05, 2025
 [warning] Material library "C:\Program Files\AnsysEM\v242\Win64\syslib\Materials.amat" not found, using defaults.
 [info] Exported S-parameters to \\fileserver\rf-team\exports\patch_s11.s2p, field data to /scratch/eng/hfss/fields/
 [info] Batch Solve/Save is complete; see N/A for 1/2 of jobs.
+[info] Wrote D:\HPCjobs\run12\out.csv and /etc/hosts and C:/nope/missing.txt

@@ -3,6 +3,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const { analyze, SEVERITY } = require('./analyzer');
+const { classify } = require('./paths');
 
 const LANG = 'hfss-log';
 
@@ -33,12 +34,41 @@ function config() {
     pathHighlight: c.get('paths.highlight', true),
     pathColor: c.get('paths.color', '#3FB6E8'),
     pathBackground: c.get('paths.background', 'rgba(63,182,232,0.12)'),
-    markMissing: c.get('paths.markMissing', true)
+    markMissing: c.get('paths.markMissing', true),
+    remotePrefixes: c.get('paths.remotePrefixes', []),
+    mappings: c.get('paths.mappings', {}),
+    remoteLabel: c.get('paths.remoteLabel', '')
   };
 }
 
-function exists(p) {
-  try { return fs.existsSync(p.replace(/[\\/]$/, '') || p); } catch (_) { return false; }
+// ---- Non-blocking existence checks ---------------------------------------
+// fs.existsSync on an unreachable network share can stall for many seconds,
+// so checks are async, time-limited and cached.
+const CHECK_TIMEOUT_MS = 1500;
+const CACHE_TTL_MS = 60000;
+const existCache = new Map(); // path -> {state:'yes'|'no'|'unknown'|'pending', t}
+
+function stripSlash(p) { return p.replace(/[\\/]$/, '') || p; }
+
+function existsState(p, onDone) {
+  const key = stripSlash(p);
+  const hit = existCache.get(key);
+  if (hit && (hit.state === 'pending' || Date.now() - hit.t < CACHE_TTL_MS)) return hit.state;
+  existCache.set(key, { state: 'pending', t: Date.now() });
+  let settled = false;
+  const finish = state => {
+    if (settled) return;
+    settled = true;
+    existCache.set(key, { state, t: Date.now() });
+    onDone && onDone();
+  };
+  setTimeout(() => finish('unknown'), CHECK_TIMEOUT_MS);
+  fs.promises.access(key).then(() => finish('yes'), () => finish('no'));
+  return 'pending';
+}
+
+function existsNow(p) {
+  return fs.promises.access(stripSlash(p)).then(() => true, () => false);
 }
 
 function activate(context) {
@@ -49,11 +79,12 @@ function activate(context) {
 
   const results = new Map();   // uri -> analysis result
   const timers = new Map();
-  let pathDeco, missingDeco;
+  let pathDeco, missingDeco, remoteDeco;
 
   function makeDecorations() {
     if (pathDeco) pathDeco.dispose();
     if (missingDeco) missingDeco.dispose();
+    if (remoteDeco) remoteDeco.dispose();
     const c = config();
     pathDeco = vscode.window.createTextEditorDecorationType({
       color: c.pathColor,
@@ -72,7 +103,16 @@ function activate(context) {
       overviewRulerLane: vscode.OverviewRulerLane.Left,
       after: { contentText: ' ⚠ not found', color: new vscode.ThemeColor('editorWarning.foreground'), fontStyle: 'italic' }
     });
-    context.subscriptions.push(pathDeco, missingDeco);
+    remoteDeco = vscode.window.createTextEditorDecorationType({
+      color: c.pathColor,
+      backgroundColor: c.pathBackground,
+      textDecoration: 'underline dotted',
+      borderRadius: '2px',
+      overviewRulerColor: c.pathColor,
+      overviewRulerLane: vscode.OverviewRulerLane.Left,
+      after: c.remoteLabel ? { contentText: ` ${c.remoteLabel}`, color: new vscode.ThemeColor('descriptionForeground'), fontStyle: 'italic' } : undefined
+    });
+    context.subscriptions.push(pathDeco, missingDeco, remoteDeco);
   }
   makeDecorations();
 
@@ -83,17 +123,33 @@ function activate(context) {
     if (!r || !c.pathHighlight) {
       editor.setDecorations(pathDeco, []);
       editor.setDecorations(missingDeco, []);
+      editor.setDecorations(remoteDeco, []);
       return;
     }
-    const found = [], missing = [];
+    const found = [], missing = [], remote = [];
+    const redo = () => decorate(editor);
     for (const p of r.paths) {
       const range = new vscode.Range(p.line, p.start, p.line, p.end);
-      const opt = { range, hoverMessage: new vscode.MarkdownString(
-        `**${p.isDir ? 'Folder' : 'File'}:** \`${p.path}\`\n\nCtrl/Cmd+click to open`) };
-      (c.markMissing && !exists(p.path) ? missing : found).push(opt);
+      const cls = classify(p.path, c);
+      const kindWord = p.isDir ? 'Folder' : 'File';
+      let state = cls.kind === 'remote' ? 'remote' : existsState(cls.localPath, redo);
+      // A mapped path we can't reach is treated as remote, not as missing.
+      if (cls.kind === 'mapped' && state !== 'yes') state = 'remote';
+      const md = new vscode.MarkdownString();
+      md.appendMarkdown(`**${kindWord}:** \`${p.path}\`\n\n`);
+      if (cls.kind === 'mapped') md.appendMarkdown(`**Local:** \`${cls.localPath}\` _(${cls.rule})_\n\n`);
+      if (state === 'remote') md.appendMarkdown(`$(cloud) Remote/HPC path — ${cls.rule || 'not reachable from here'}. Ctrl/Cmd+click copies it.`);
+      else if (state === 'no') md.appendMarkdown('$(warning) Not found on this machine. Ctrl/Cmd+click copies it.');
+      else md.appendMarkdown('Ctrl/Cmd+click to open');
+      md.supportThemeIcons = true;
+      const opt = { range, hoverMessage: md };
+      if (state === 'remote' || state === 'unknown') remote.push(opt);
+      else if (state === 'no' && c.markMissing) missing.push(opt);
+      else found.push(opt);
     }
     editor.setDecorations(pathDeco, found);
     editor.setDecorations(missingDeco, missing);
+    editor.setDecorations(remoteDeco, remote);
   }
 
   function refresh(doc) {
@@ -135,15 +191,17 @@ function activate(context) {
   }
 
   async function openPath(p) {
-    const clean = p.replace(/[\\/]$/, '');
-    if (!exists(clean)) {
-      const pick = await vscode.window.showWarningMessage(`Path not found on this machine: ${p}`, 'Copy Path');
-      if (pick) vscode.env.clipboard.writeText(p);
+    const cls = classify(p, config());
+    const target = cls.localPath ? stripSlash(cls.localPath) : null;
+    if (!target || !(await existsNow(target))) {
+      await vscode.env.clipboard.writeText(p);
+      const why = cls.kind === 'remote' ? 'Remote/HPC path' : cls.kind === 'mapped' ? `Mapped path not reachable (${target})` : 'Not found on this machine';
+      vscode.window.setStatusBarMessage(`$(clippy) ${why} — copied to clipboard`, 4000);
       return;
     }
-    const uri = vscode.Uri.file(clean);
-    const isDir = fs.statSync(clean).isDirectory();
-    if (isDir || BINARY_EXT.test(clean)) {
+    const uri = vscode.Uri.file(target);
+    const isDir = (await fs.promises.stat(target)).isDirectory();
+    if (isDir || BINARY_EXT.test(target)) {
       vscode.commands.executeCommand('revealFileInOS', uri);
     } else {
       vscode.window.showTextDocument(uri, { preview: true });
@@ -163,9 +221,17 @@ function activate(context) {
       if (!seen.has(p.path)) seen.set(p.path, { ...p, lines: [] });
       seen.get(p.path).lines.push(p.line + 1);
     }
+    const c = config();
+    const describe = pp => {
+      const cls = classify(pp, c);
+      if (cls.kind === 'remote') return '$(cloud) HPC';
+      const st = existCache.get(stripSlash(cls.localPath));
+      if (cls.kind === 'mapped') return st && st.state === 'yes' ? '$(link) mapped' : '$(cloud) HPC (mapped, not reachable)';
+      return st && st.state === 'no' ? '$(warning) not found' : '';
+    };
     const items = [...seen.values()].map(p => ({
       label: `${p.isDir ? '$(folder)' : '$(file)'} ${p.path}`,
-      description: exists(p.path) ? '' : 'not found',
+      description: describe(p.path),
       detail: `line ${p.lines.join(', ')}`,
       p,
       buttons: [

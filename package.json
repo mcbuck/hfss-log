@@ -2,7 +2,7 @@
   "name": "hfss-log",
   "displayName": "HFSS Log Highlighter & Linter",
   "description": "Syntax highlighting, linting (Problems panel), clickable file paths and an outline for Ansys HFSS / Electronics Desktop simulation logs.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "local",
   "license": "MIT",
   "engines": {
@@ -95,7 +95,28 @@
         "hfssLog.paths.markMissing": {
           "type": "boolean",
           "default": true,
-          "description": "Use a wavy underline and a 'not found' note for paths that don't exist on this machine."
+          "description": "Use a wavy underline and a 'not found' note for paths that should be on this machine but aren't. Remote/HPC paths are never flagged."
+        },
+        "hfssLog.paths.remotePrefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Path prefixes that only exist on the HPC/remote machine, e.g. `D:\\\\HPCjobs\\\\` or `/scratch/`. These are highlighted with a dotted underline and never flagged as missing. Linux paths on Windows (and Windows paths on Linux/macOS) are treated as remote automatically."
+        },
+        "hfssLog.paths.mappings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "markdownDescription": "Map remote path prefixes to where you can reach them locally, so Ctrl/Cmd+click opens them. Example: `{ \"/scratch/\": \"\\\\\\\\hpc-fs\\\\scratch\\\\\" }`. Longest prefix wins; if the mapped location isn't reachable the path is shown as remote."
+        },
+        "hfssLog.paths.remoteLabel": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Optional short label shown after remote/HPC paths, e.g. `HPC`. Empty for none."
         }
       }
     },
